@@ -49,7 +49,11 @@ describe("sample templates", () => {
       "clean-deposit-proceed": "PROCEED",
       "deposit-note-proceed-with-note": "PROCEED_WITH_NOTE",
       "corporate-supervisor-required": "SUPERVISOR_REQUIRED",
+      "third-party-standard-withdrawal": "PROCEED",
       "blurry-third-party-needs-correction": "NEEDS_CORRECTION",
+      "missing-source-of-funds-correction": "NEEDS_CORRECTION",
+      "branch-threshold-supervisor": "SUPERVISOR_REQUIRED",
+      "owner-tax-mismatch-stop": "ESCALATE_OR_STOP",
       "suspicious-frozen-account-stop": "ESCALATE_OR_STOP"
     } as const;
 

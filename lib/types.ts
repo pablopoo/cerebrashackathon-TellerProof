@@ -77,6 +77,22 @@ export interface AnalyzeOperationResponse {
   total_latency_ms: number;
 }
 
+export type AnalyzeOperationStreamEvent =
+  | {
+      type: "agent";
+      agent: AgentResult;
+      mode: "cerebras" | "mock";
+      elapsed_ms: number;
+    }
+  | {
+      type: "final";
+      response: AnalyzeOperationResponse;
+    }
+  | {
+      type: "error";
+      error: string;
+    };
+
 export interface MockAccount {
   account_id: string;
   status: "active" | "blocked" | "closed" | "frozen" | "under_review";

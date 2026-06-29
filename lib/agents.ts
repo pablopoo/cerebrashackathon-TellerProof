@@ -13,6 +13,8 @@ import type {
   AgentSource,
   AmountRiskData,
   AnalyzeOperationRequest,
+  AnalyzeOperationResponse,
+  AnalyzeOperationStreamEvent,
   AuditRecord,
   AuthorityData,
   BankApiValidationData,
@@ -27,9 +29,11 @@ interface AgentRun<T> {
   mode: AgentMode;
 }
 
-interface AnalyzeOperationOptions {
+export interface AnalyzeOperationOptions {
   forceMockAi?: boolean;
 }
+
+type AgentProgressCallback = (event: AnalyzeOperationStreamEvent) => void | Promise<void>;
 
 interface DocumentData {
   documents: Array<{
@@ -379,22 +383,46 @@ export async function runAuditAgent(
   });
 }
 
-export async function analyzeOperation(input: AnalyzeOperationRequest, options: AnalyzeOperationOptions = {}) {
+export async function analyzeOperationProgress(
+  input: AnalyzeOperationRequest,
+  options: AnalyzeOperationOptions = {},
+  onProgress?: AgentProgressCallback
+): Promise<AnalyzeOperationResponse> {
   const started = performance.now();
-  const initialRuns = await Promise.all([
-    runOperationAgent(input, options),
-    runDocumentAgent(input, options),
-    runAuthorityAgent(input, options),
-    runIdentityConsistencyAgent(input, options),
-    runBankApiValidationAgent(input, options)
-  ]);
+  const operationPromise = runOperationAgent(input, options);
+  const documentPromise = runDocumentAgent(input, options);
+  const authorityPromise = runAuthorityAgent(input, options);
+  const identityPromise = runIdentityConsistencyAgent(input, options);
+  const bankPromise = runBankApiValidationAgent(input, options);
+  const operationRun = await operationPromise;
+  await emitAgentProgress(operationRun.result, started, currentMode([operationRun]), onProgress);
+
+  const documentRun = await documentPromise;
+  await emitAgentProgress(documentRun.result, started, currentMode([operationRun, documentRun]), onProgress);
+
+  const authorityRun = await authorityPromise;
+  await emitAgentProgress(authorityRun.result, started, currentMode([operationRun, documentRun, authorityRun]), onProgress);
+
+  const identityRun = await identityPromise;
+  await emitAgentProgress(identityRun.result, started, currentMode([operationRun, documentRun, authorityRun, identityRun]), onProgress);
+
+  const bankRun = await bankPromise;
+  const initialRuns = [operationRun, documentRun, authorityRun, identityRun, bankRun];
+  await emitAgentProgress(bankRun.result, started, currentMode(initialRuns), onProgress);
+
   const initialAgents = initialRuns.map((run) => run.result);
   const bankResult = getRequiredAgent<BankApiValidationData>(initialAgents, "bank_api_agent");
   const authorityResult = getRequiredAgent<AuthorityData>(initialAgents, "authority_agent");
   const amountRiskRun = await runAmountRiskAgent(input, bankResult, authorityResult, options);
+  await emitAgentProgress(amountRiskRun.result, started, currentMode([...initialRuns, amountRiskRun]), onProgress);
+
   const decisionInputAgents = [...initialAgents, amountRiskRun.result];
   const decisionRun = await runTellerDecisionAgent(input, decisionInputAgents, options);
+  await emitAgentProgress(decisionRun.result, started, currentMode([...initialRuns, amountRiskRun, decisionRun]), onProgress);
+
   const auditRun = await runAuditAgent(input, [...decisionInputAgents, decisionRun.result], decisionRun.result.data, options);
+  await emitAgentProgress(auditRun.result, started, currentMode([...initialRuns, amountRiskRun, decisionRun, auditRun]), onProgress);
+
   const agents = [...decisionInputAgents, decisionRun.result, auditRun.result];
   const mode: AgentMode = [...initialRuns, amountRiskRun, decisionRun, auditRun].some((run) => run.mode === "cerebras")
     ? "cerebras"
@@ -407,6 +435,10 @@ export async function analyzeOperation(input: AnalyzeOperationRequest, options: 
     audit: auditRun.result.data,
     total_latency_ms: Math.round(performance.now() - started)
   };
+}
+
+export async function analyzeOperation(input: AnalyzeOperationRequest, options: AnalyzeOperationOptions = {}) {
+  return analyzeOperationProgress(input, options);
 }
 
 async function measuredAgent<T>(
@@ -463,6 +495,24 @@ function getRequiredAgent<T>(agents: AgentResult[], id: string): AgentResult<T> 
     throw new Error(`Missing required agent result: ${id}`);
   }
   return agent as AgentResult<T>;
+}
+
+async function emitAgentProgress(
+  agent: AgentResult,
+  started: number,
+  mode: AgentMode,
+  onProgress: AgentProgressCallback | undefined
+) {
+  await onProgress?.({
+    type: "agent",
+    agent,
+    mode,
+    elapsed_ms: Math.round(performance.now() - started)
+  });
+}
+
+function currentMode(runs: Array<AgentRun<unknown>>): AgentMode {
+  return runs.some((run) => run.mode === "cerebras") ? "cerebras" : "mock";
 }
 
 function stripImages(input: AnalyzeOperationRequest) {

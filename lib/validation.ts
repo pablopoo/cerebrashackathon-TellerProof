@@ -7,7 +7,7 @@ export const ANALYZE_OPERATION_LIMITS = {
   maxOptionalTextLength: 1000
 };
 
-const IMAGE_DATA_URL_PATTERN = /^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[a-z0-9+/=\s]+$/i;
+const IMAGE_DATA_URL_PATTERN = /^data:image\/(png|jpeg|jpg|webp|gif);base64,([a-z0-9+/=\s]+)$/i;
 const SAMPLE_ASSET_PATH_PATTERN = /^\/sample-documents\/[a-z0-9][a-z0-9-]*\.(?:png|jpg|jpeg|webp|gif)$/i;
 
 export function validateDocumentText(documentText: unknown): string | null {
@@ -57,6 +57,9 @@ export function validateUploadedImages(images: unknown): string | null {
       if (!IMAGE_DATA_URL_PATTERN.test(image.dataUrl)) {
         return "each image must be a base64 image data URL";
       }
+      if (!hasValidImageSignature(image.dataUrl)) {
+        return "each image data URL must contain valid image bytes";
+      }
       if (estimateBase64Bytes(image.dataUrl) > ANALYZE_OPERATION_LIMITS.maxImageBytes) {
         return `each image must be ${ANALYZE_OPERATION_LIMITS.maxImageBytes} bytes or smaller`;
       }
@@ -76,6 +79,31 @@ function isUploadedImageLike(value: unknown): value is UploadedImage {
 
   const candidate = value as Partial<UploadedImage>;
   return typeof candidate.name === "string" && (typeof candidate.dataUrl === "string" || typeof candidate.assetPath === "string");
+}
+
+function hasValidImageSignature(dataUrl: string): boolean {
+  const match = IMAGE_DATA_URL_PATTERN.exec(dataUrl);
+
+  if (!match) {
+    return false;
+  }
+
+  const mime = match[1].toLowerCase();
+  const base64 = match[2].replace(/\s/g, "");
+
+  switch (mime) {
+    case "png":
+      return base64.startsWith("iVBORw0KGgo");
+    case "jpg":
+    case "jpeg":
+      return base64.startsWith("/9j/");
+    case "gif":
+      return base64.startsWith("R0lGOD");
+    case "webp":
+      return base64.startsWith("UklGR");
+    default:
+      return false;
+  }
 }
 
 function estimateBase64Bytes(dataUrl: string): number {

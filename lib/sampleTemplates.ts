@@ -8,13 +8,14 @@ export interface SampleTemplate {
   input: AnalyzeOperationRequest;
 }
 
-function generatedScan(templateId: string): UploadedImage[] {
+function generatedScan(templateId: string, assetTemplateId = templateId): UploadedImage[] {
   const name = `${templateId}-scan.png`;
+  const assetName = `${assetTemplateId}-scan.png`;
 
   return [
     {
       name,
-      assetPath: `/sample-documents/${name}`
+      assetPath: `/sample-documents/${assetName}`
     }
   ];
 }
@@ -86,7 +87,7 @@ Orchid Imports SA representative Sofia Marin, ID 17.888.111-2, presents a 420,00
       teller_notes: "Third-party representative presents a synthetic authorization and withdrawal form.",
       document_text: `SAMPLE DOCUMENT - NOT REAL
 Third-party Authorization
-Ana Silva authorizes Lucia Reyes, ID 18.222.333-4, to perform a cash withdrawal from account ACC-2002 up to 500,000 CLP. Purpose: home renovation cash pickup. Valid until 2026-12-31.`,
+Ana Silva authorizes Lucia Reyes, ID 18.222.333-4, to perform a cash withdrawal from account ACC-2002 up to 500,000 CLP. Purpose: home renovation cash pickup. Valid until 2026-12-31. No joint signature required.`,
       images: generatedScan("third-party-standard-withdrawal")
     }
   },
@@ -108,6 +109,66 @@ Ana Silva authorizes Lucia Reyes, ID 18.222.333-4, to perform a cash withdrawal 
 Third-party Authorization
 Ana Silva authorizes Lucia Reyes to perform a 250,000 CLP cash withdrawal from account ACC-2002 for a medical bill pickup. Image quality: poor. Missing representative ID on the authorization image. No joint signature required.`,
       images: generatedScan("blurry-third-party-needs-correction")
+    }
+  },
+  {
+    id: "missing-source-of-funds-correction",
+    label: "Deposit - missing source correction",
+    description: "Synthetic high-value deposit missing the source-of-funds field.",
+    input: {
+      operation_type: "high_value_deposit",
+      amount: 700000,
+      account_id: "ACC-3003",
+      person_name: "Evan Park",
+      person_id: "19.444.555-6",
+      company_name: "Northstar Foods LLC",
+      company_tax_id: "81.222.333-4",
+      purpose: "Synthetic cash deposit with incomplete source package",
+      teller_notes: "Representative presents a deposit form but the source-of-funds field is intentionally missing.",
+      document_text: `SAMPLE DOCUMENT - NOT REAL
+Deposit Form
+Northstar Foods LLC representative Evan Park, ID 19.444.555-6, presents a 700,000 CLP deposit for account ACC-3003. Missing source of funds field on the synthetic document. No joint signature required.`,
+      images: generatedScan("missing-source-of-funds-correction", "high-value-deposit-source-note")
+    }
+  },
+  {
+    id: "branch-threshold-supervisor",
+    label: "Deposit - branch threshold supervisor",
+    description: "Synthetic deposit above the branch cash threshold but below account limits.",
+    input: {
+      operation_type: "high_value_deposit",
+      amount: 1200000,
+      account_id: "ACC-3003",
+      person_name: "Evan Park",
+      person_id: "19.444.555-6",
+      company_name: "Northstar Foods LLC",
+      company_tax_id: "81.222.333-4",
+      purpose: "Synthetic large deposit requiring supervisor visibility",
+      teller_notes: "Amount exceeds the branch cash threshold while account checks remain active.",
+      document_text: `SAMPLE DOCUMENT - NOT REAL
+Deposit Form and Source Note
+Northstar Foods LLC representative Evan Park, ID 19.444.555-6, presents a 1,200,000 CLP deposit for account ACC-3003. Purpose: weekend cash consolidation. Source-of-funds: synthetic food-service revenue. No joint signature required.`,
+      images: generatedScan("branch-threshold-supervisor", "clean-deposit-proceed")
+    }
+  },
+  {
+    id: "owner-tax-mismatch-stop",
+    label: "Corporate withdrawal - tax mismatch stop",
+    description: "Synthetic corporate withdrawal where the operation tax ID conflicts with account ownership records.",
+    input: {
+      operation_type: "corporate_withdrawal",
+      amount: 600000,
+      account_id: "ACC-1001",
+      person_name: "Maria Lopez",
+      person_id: "12.345.678-9",
+      company_name: "Delta SpA",
+      company_tax_id: "00.000.000-0",
+      purpose: "Synthetic corporate cash withdrawal with mismatched tax ID",
+      teller_notes: "The teller-entered tax ID intentionally does not match the account owner record.",
+      document_text: `SAMPLE DOCUMENT - NOT REAL
+Power of Attorney
+Delta SpA authorizes Maria Lopez, ID 12.345.678-9, to perform bank account inquiries, deposits, and cash withdrawals up to 2,000,000 CLP. Valid until 2026-12-31. No joint signature required.`,
+      images: generatedScan("owner-tax-mismatch-stop", "corporate-supervisor-required")
     }
   },
   {

@@ -1,15 +1,15 @@
 import type { AgentResult } from "@/lib/types";
 
-const AGENT_NAMES = [
-  "Operation Agent",
-  "Document Agent",
-  "Authority Agent",
-  "Identity Consistency Agent",
-  "Bank API Validation Agent",
-  "Amount and Risk Agent",
-  "Teller Decision Agent",
-  "Audit Agent"
-];
+const AGENT_DEFINITIONS = [
+  ["operation_agent", "Operation Agent"],
+  ["document_agent", "Document Agent"],
+  ["authority_agent", "Authority Agent"],
+  ["identity_agent", "Identity Consistency Agent"],
+  ["bank_api_agent", "Bank API Validation Agent"],
+  ["amount_risk_agent", "Amount and Risk Agent"],
+  ["decision_agent", "Teller Decision Agent"],
+  ["audit_agent", "Audit Agent"]
+] as const;
 
 type SourceBadgeValue = AgentResult["sources"][number] | "pending";
 
@@ -21,10 +21,13 @@ interface AgentConsoleProps {
 }
 
 export function AgentConsole({ agents, loading, mode, totalLatencyMs }: AgentConsoleProps) {
-  const cards = agents?.length
-    ? agents
-    : AGENT_NAMES.map((name) => ({
-        id: name.toLowerCase().replaceAll(" ", "_"),
+  const agentsById = new Map((agents ?? []).map((agent) => [agent.id, agent]));
+  const cards = AGENT_DEFINITIONS.map(([id, name]) => {
+    const agent = agentsById.get(id);
+
+    return (
+      agent ?? {
+        id,
         name,
         status: loading ? "running" : "idle",
         sources: [],
@@ -33,7 +36,9 @@ export function AgentConsole({ agents, loading, mode, totalLatencyMs }: AgentCon
         warnings: [],
         blockers: [],
         data: null
-      } satisfies AgentResult));
+      } satisfies AgentResult
+    );
+  });
 
   return (
     <section className="panel agent-console-panel">
