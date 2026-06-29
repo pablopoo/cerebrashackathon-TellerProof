@@ -71,12 +71,19 @@ export default function Home() {
           loading={loading}
           mode={response?.mode ?? streamMode}
           totalLatencyMs={response?.total_latency_ms}
+          scorecard={response?.contest_scorecard}
         />
         {error ? <div className="error-box">{error}</div> : null}
       </div>
 
       <div className="stack decision-column">
-        <DecisionPanel decision={response?.final_decision ?? null} loading={loading} />
+        <DecisionPanel
+          decision={response?.final_decision ?? null}
+          loading={loading}
+          evidenceSnippets={response?.evidence_snippets}
+          rationale={response?.decision_rationale}
+          scorecard={response?.contest_scorecard}
+        />
         <AuditPanel response={response} />
       </div>
     </main>

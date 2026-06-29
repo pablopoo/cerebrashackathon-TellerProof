@@ -34,7 +34,19 @@ export function AuditPanel({ response }: AuditPanelProps) {
         </div>
       </div>
       <div className="panel-body">
-        {auditJson ? <pre className="audit-pre">{auditJson}</pre> : <p className="summary">No audit record yet.</p>}
+        {response ? (
+          <>
+            <section className="compliance-summary">
+              <h4 className="section-title">Compliance Summary</h4>
+              <p className="panel-subtitle">
+                Audit-ready JSON with status, timings, guardrails, and sanitized input.
+              </p>
+            </section>
+            <pre className="audit-pre">{auditJson}</pre>
+          </>
+        ) : (
+          <p className="summary">No audit record yet.</p>
+        )}
       </div>
     </section>
   );

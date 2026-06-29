@@ -5,6 +5,11 @@ test("demo scenario produces supervisor-required decision and audit trail", asyn
   await page.goto("/?ai=mock");
 
   await expect(page.getByText("Demo only. Not a legal, compliance, or banking approval.")).toBeVisible();
+  await expect(page.getByText("Business Impact")).toBeVisible();
+  await expect(page.getByText("Production Readiness")).toBeVisible();
+  await expect(page.getByText("Technical Excellence")).toBeVisible();
+  await expect(page.getByText("AI Differentiation")).toBeVisible();
+  await expect(page.getByText(/gemma-4-31b/i)).toBeVisible();
   await page.getByLabel("Sample template").selectOption("corporate-supervisor-required");
   await expect(page.getByLabel("Purpose")).toHaveValue("Corporate cash withdrawal for a synthetic payroll reserve");
   await expect(page.locator("figcaption").getByText("corporate-supervisor-required-scan.png")).toBeVisible();
@@ -45,7 +50,14 @@ test("demo scenario produces supervisor-required decision and audit trail", asyn
   await expect(decisionPanel.locator("ul.list").getByText("Requested amount exceeds account daily teller cash limit")).toBeVisible();
   await expect(decisionPanel.locator("ul.list").getByText("Account requires two signatures")).toBeVisible();
   await expect(decisionPanel.locator("ul.list").getByText("Risk policy requires supervisor review")).toBeVisible();
+  await expect(decisionPanel.getByText("Decision Rationale")).toBeVisible();
+  await expect(decisionPanel.getByText("Enterprise Evidence")).toBeVisible();
+  await expect(decisionPanel.getByText(/teller authorization risk/i)).toBeVisible();
+  await expect(decisionPanel.getByText(/server-side Cerebras API key isolation/i)).toBeVisible();
+  await expect(decisionPanel.getByText(/multimodal Gemma 4 31B/i)).toBeVisible();
   await expect(page.locator(".audit-pre")).toContainText('"final_status": "SUPERVISOR_REQUIRED"');
+  await expect(page.getByText("Compliance Summary")).toBeVisible();
+  await expect(page.getByText(/audit-ready JSON/i)).toBeVisible();
   await expect(page.locator(".audit-pre")).toContainText('"audit_id"');
   await expect(page.getByRole("button", { name: /copy json/i })).toBeEnabled();
   await expect(page.locator(".app-shell")).toBeVisible();

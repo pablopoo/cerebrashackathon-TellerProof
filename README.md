@@ -26,6 +26,13 @@ The app wrapper always targets `gemma-4-31b` with `reasoning_effort: "high"`. If
 
 Sample templates use generated fictional scanned-document images from `public/sample-documents/`. Template image references stay lightweight in the client as `assetPath` values; the server resolves those paths into base64 image data URLs only when calling Cerebras image inputs.
 
+## Contest Highlights
+
+- Business Impact: the demo frames teller authorization risk, account limits, signer authority, and supervisor review as one operational workflow.
+- Production Readiness: Cerebras secrets stay server-side, mock/live modes are explicit, uploaded image handling is bounded, and the audit JSON remains copyable.
+- Technical Excellence: the app streams eight specialized typed agents with latency telemetry, deterministic guardrails, and browser-tested responsive fitment.
+- AI Differentiation: Gemma 4 31B powers high-reasoning Cerebras calls for development subagents and app agents, including image-aware document and authority checks when configured.
+
 ## Gemma Build Subagents
 
 This repo includes local Cerebras build-subagent runners for delegating more development work to Gemma:

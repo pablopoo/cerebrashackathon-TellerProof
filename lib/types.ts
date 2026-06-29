@@ -69,12 +69,36 @@ export interface AuditRecord {
   };
 }
 
+export interface ScorecardSection {
+  label: string;
+  proof_points: string[];
+}
+
+export interface ContestScorecard {
+  business_impact: ScorecardSection;
+  production_readiness: ScorecardSection;
+  technical_excellence: ScorecardSection;
+  ai_differentiation: ScorecardSection;
+}
+
+export type EvidenceSnippetSource = "document_text" | "image_input" | "mock_bank_api" | "deterministic_rules";
+
+export interface EvidenceSnippet {
+  agent_id: string;
+  label: string;
+  source: EvidenceSnippetSource;
+  text: string;
+}
+
 export interface AnalyzeOperationResponse {
   mode: "cerebras" | "mock";
   final_decision: TellerDecision;
   agents: AgentResult[];
   audit: AuditRecord;
   total_latency_ms: number;
+  contest_scorecard: ContestScorecard;
+  evidence_snippets: EvidenceSnippet[];
+  decision_rationale: string[];
 }
 
 export type AnalyzeOperationStreamEvent =

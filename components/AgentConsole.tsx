@@ -1,4 +1,4 @@
-import type { AgentResult } from "@/lib/types";
+import type { AgentResult, ContestScorecard } from "@/lib/types";
 
 const AGENT_DEFINITIONS = [
   ["operation_agent", "Operation Agent"],
@@ -18,9 +18,29 @@ interface AgentConsoleProps {
   loading: boolean;
   mode: "mock" | "cerebras" | null;
   totalLatencyMs?: number;
+  scorecard?: ContestScorecard;
 }
 
-export function AgentConsole({ agents, loading, mode, totalLatencyMs }: AgentConsoleProps) {
+const DEFAULT_CONTEST_SCORECARD: ContestScorecard = {
+  business_impact: {
+    label: "Business Impact",
+    proof_points: ["Reduces teller authorization risk"]
+  },
+  production_readiness: {
+    label: "Production Readiness",
+    proof_points: ["server-side Cerebras API key isolation"]
+  },
+  technical_excellence: {
+    label: "Technical Excellence",
+    proof_points: ["streaming multi-agent architecture"]
+  },
+  ai_differentiation: {
+    label: "AI Differentiation",
+    proof_points: ["gemma-4-31b high reasoning"]
+  }
+};
+
+export function AgentConsole({ agents, loading, mode, totalLatencyMs, scorecard = DEFAULT_CONTEST_SCORECARD }: AgentConsoleProps) {
   const agentsById = new Map((agents ?? []).map((agent) => [agent.id, agent]));
   const cards = AGENT_DEFINITIONS.map(([id, name]) => {
     const agent = agentsById.get(id);
@@ -51,6 +71,14 @@ export function AgentConsole({ agents, loading, mode, totalLatencyMs }: AgentCon
           <span className={`badge ${mode ?? "mock"}`}>{mode ?? "idle"}</span>
         </div>
         {typeof totalLatencyMs === "number" ? <p className="panel-subtitle">Total elapsed: {totalLatencyMs} ms</p> : null}
+        <div className="contest-scorecard" aria-label="Contest judging scorecard">
+          {Object.values(scorecard).map((section) => (
+            <div className="contest-card" key={section.label}>
+              <span>{section.label}</span>
+              <strong>{section.proof_points[0]}</strong>
+            </div>
+          ))}
+        </div>
       </div>
       <div className="panel-body">
         <div className="agent-grid">
