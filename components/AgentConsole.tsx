@@ -1,0 +1,142 @@
+import type { AgentResult } from "@/lib/types";
+
+const AGENT_NAMES = [
+  "Operation Agent",
+  "Document Agent",
+  "Authority Agent",
+  "Identity Consistency Agent",
+  "Bank API Validation Agent",
+  "Amount and Risk Agent",
+  "Teller Decision Agent",
+  "Audit Agent"
+];
+
+type SourceBadgeValue = AgentResult["sources"][number] | "pending";
+
+interface AgentConsoleProps {
+  agents: AgentResult[] | null;
+  loading: boolean;
+  mode: "mock" | "cerebras" | null;
+  totalLatencyMs?: number;
+}
+
+export function AgentConsole({ agents, loading, mode, totalLatencyMs }: AgentConsoleProps) {
+  const cards = agents?.length
+    ? agents
+    : AGENT_NAMES.map((name) => ({
+        id: name.toLowerCase().replaceAll(" ", "_"),
+        name,
+        status: loading ? "running" : "idle",
+        sources: [],
+        latency_ms: 0,
+        summary: loading ? "Processing..." : "Waiting for analysis",
+        warnings: [],
+        blockers: [],
+        data: null
+      } satisfies AgentResult));
+
+  return (
+    <section className="panel agent-console-panel">
+      <div className="panel-header">
+        <div className="status-line">
+          <div>
+            <h2 className="panel-title">Agent Console</h2>
+            <p className="panel-subtitle">Parallel teller validation agents with latency telemetry</p>
+          </div>
+          <span className={`badge ${mode ?? "mock"}`}>{mode ?? "idle"}</span>
+        </div>
+        {typeof totalLatencyMs === "number" ? <p className="panel-subtitle">Total elapsed: {totalLatencyMs} ms</p> : null}
+      </div>
+      <div className="panel-body">
+        <div className="agent-grid">
+          {cards.map((agent) => (
+            <article className="agent-card" key={agent.id}>
+              <div className="status-line">
+                <div className="agent-title-row">
+                  <h3>{agent.name}</h3>
+                  {agent.sources.includes("image_input") ? (
+                    <span className="image-agent-label" title="Uses image input" aria-label={`${agent.name} uses image input`}>
+                      IMG
+                    </span>
+                  ) : null}
+                </div>
+                <span className={`badge ${agent.status}`}>{agent.status}</span>
+              </div>
+              <p className="agent-summary">{agent.summary}</p>
+              <div className="source-row" aria-label={`${agent.name} processing sources`}>
+                {(agent.sources.length ? agent.sources : (["pending"] satisfies SourceBadgeValue[])).map((source) => (
+                  <span className={`source-badge ${sourceClass(source)}`} key={source} title={sourceFullLabel(source)} aria-label={sourceFullLabel(source)}>
+                    {sourceLabel(source)}
+                  </span>
+                ))}
+              </div>
+              <div className="metric-row">
+                <span className="metric metric-latency" title={`${agent.latency_ms} ms latency`} aria-label={`${agent.latency_ms} ms latency`}>
+                  <span className="metric-icon">MS</span>
+                  {agent.latency_ms}
+                </span>
+                <span className={metricClass("warning", agent.warnings.length)} title={`${agent.warnings.length} warnings`} aria-label={`${agent.warnings.length} warnings`}>
+                  <span className="metric-icon">W</span>
+                  {agent.warnings.length}
+                </span>
+                <span className={metricClass("danger", agent.blockers.length)} title={`${agent.blockers.length} blockers`} aria-label={`${agent.blockers.length} blockers`}>
+                  <span className="metric-icon">B</span>
+                  {agent.blockers.length}
+                </span>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function sourceLabel(source: SourceBadgeValue) {
+  switch (source) {
+    case "ai_api":
+      return "AI";
+    case "deterministic_api":
+      return "API";
+    case "deterministic_rules":
+      return "R";
+    case "image_input":
+      return "IMG";
+    default:
+      return "...";
+  }
+}
+
+function sourceFullLabel(source: SourceBadgeValue) {
+  switch (source) {
+    case "ai_api":
+      return "AI API";
+    case "deterministic_api":
+      return "Deterministic API";
+    case "deterministic_rules":
+      return "Deterministic Rules";
+    case "image_input":
+      return "Image Input";
+    default:
+      return "Pending";
+  }
+}
+
+function sourceClass(source: SourceBadgeValue) {
+  switch (source) {
+    case "ai_api":
+      return "ai-api";
+    case "deterministic_api":
+      return "deterministic-api";
+    case "deterministic_rules":
+      return "deterministic-rules";
+    case "image_input":
+      return "image-input";
+    default:
+      return "pending";
+  }
+}
+
+function metricClass(tone: "warning" | "danger", count: number) {
+  return count > 0 ? `metric ${tone}` : "metric";
+}

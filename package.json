@@ -1,0 +1,38 @@
+{
+  "name": "tellerproof-express",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "vitest run",
+    "e2e": "LD_LIBRARY_PATH=.playwright-deps/root/usr/lib/x86_64-linux-gnu playwright test",
+    "e2e:ci": "playwright test",
+    "typecheck": "tsc --noEmit",
+    "cerebras:agent": "node scripts/cerebras-build-agent.mjs",
+    "cerebras:plan": "node scripts/cerebras-build-agent.mjs --role planner",
+    "cerebras:test-plan": "node scripts/cerebras-build-agent.mjs --role test-writer",
+    "cerebras:implement": "node scripts/cerebras-build-agent.mjs --role implementer",
+    "cerebras:patch": "node scripts/cerebras-build-agent.mjs --role implementer",
+    "cerebras:debug": "node scripts/cerebras-build-agent.mjs --role debugger",
+    "cerebras:review": "node scripts/cerebras-build-agent.mjs --role reviewer"
+  },
+  "dependencies": {
+    "@next/env": "16.2.9",
+    "next": "16.2.9",
+    "react": "latest",
+    "react-dom": "latest"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.61.1",
+    "@types/node": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "typescript": "latest",
+    "vitest": "latest"
+  },
+  "overrides": {
+    "postcss": "^8.5.10"
+  }
+}
