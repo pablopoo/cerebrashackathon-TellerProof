@@ -32,6 +32,7 @@ Sample templates use generated fictional scanned-document images from `public/sa
 - Production Readiness: Cerebras secrets stay server-side, mock/live modes are explicit, uploaded image handling is bounded, and the audit JSON remains copyable.
 - Technical Excellence: the app streams eight specialized typed agents with latency telemetry, deterministic guardrails, and browser-tested responsive fitment.
 - AI Differentiation: Gemma 4 31B powers high-reasoning Cerebras calls for development subagents and app agents, including image-aware document and authority checks when configured.
+- Agent Collaboration: the Verification Matrix pairs visual document claims, mock bank API facts, and deterministic rule checks so judges can see how agents coordinate.
 
 ## Gemma Build Subagents
 
@@ -81,6 +82,7 @@ The primary demo uses account `ACC-1001`, company `Delta SpA`, and representativ
 4. Watch the agent console fill in timings and findings.
 5. Confirm the final status is `SUPERVISOR_REQUIRED`.
 6. Copy the audit JSON from the audit panel.
+7. Review the Verification Matrix to see visual claims reconciled against system checks and rules.
 
 Expected result: the generated scan thumbnail appears in the form, the Document and Authority agents send that scan to Gemma when `CEREBRAS_API_KEY` is configured, and the synthetic authorization allows cash withdrawals up to 2,000,000 CLP. The mock bank API says the account daily teller cash limit is 1,500,000 CLP, the account requires two signatures, and risk policy requires supervisor review.
 

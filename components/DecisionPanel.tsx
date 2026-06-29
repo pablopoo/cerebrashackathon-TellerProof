@@ -1,4 +1,4 @@
-import type { ContestScorecard, EvidenceSnippet, TellerDecision } from "@/lib/types";
+import type { ContestScorecard, EvidenceSnippet, TellerDecision, VerificationMatrixRow } from "@/lib/types";
 
 const DECISION_STATUS_TONES: Record<TellerDecision["status"], "proceed" | "supervisor" | "danger"> = {
   PROCEED: "proceed",
@@ -14,9 +14,17 @@ interface DecisionPanelProps {
   evidenceSnippets?: EvidenceSnippet[];
   rationale?: string[];
   scorecard?: ContestScorecard;
+  verificationMatrix?: VerificationMatrixRow[];
 }
 
-export function DecisionPanel({ decision, loading, evidenceSnippets = [], rationale = [], scorecard }: DecisionPanelProps) {
+export function DecisionPanel({
+  decision,
+  loading,
+  evidenceSnippets = [],
+  rationale = [],
+  scorecard,
+  verificationMatrix = []
+}: DecisionPanelProps) {
   if (loading) {
     return (
       <section className="panel decision-panel">
@@ -66,7 +74,7 @@ export function DecisionPanel({ decision, loading, evidenceSnippets = [], ration
 
         <ListSection
           title="Decision Rationale"
-          items={rationale.slice(0, 2)}
+          items={rationale.slice(0, 1)}
           empty="No additional rationale listed."
           tone="info"
           listClassName="rationale-list"
@@ -75,6 +83,7 @@ export function DecisionPanel({ decision, loading, evidenceSnippets = [], ration
           <ListSection title="Blocking Issues" items={decision.blocking_issues} empty="No blocking issues listed." tone="danger" />
         ) : null}
         <ListSection title="Warnings" items={visibleWarnings(decision.warnings)} empty="No warnings listed." tone="warning" />
+        <VerificationMatrix rows={verificationMatrix} />
         <ListSection title="Enterprise Evidence" items={enterpriseEvidence(evidenceSnippets, scorecard, decision)} empty="No evidence listed." tone="info" />
       </div>
     </section>
@@ -82,19 +91,14 @@ export function DecisionPanel({ decision, loading, evidenceSnippets = [], ration
 }
 
 function enterpriseEvidence(evidenceSnippets: EvidenceSnippet[], scorecard: ContestScorecard | undefined, decision: TellerDecision): string[] {
-  const bankEvidence = evidenceSnippets.find((snippet) => snippet.agent_id === "bank_api_agent");
-  const scorecardProofs = [
-    scorecard?.business_impact.proof_points[0],
-    scorecard?.production_readiness.proof_points[0],
-    scorecard?.technical_excellence.proof_points[0],
-    scorecard?.ai_differentiation.proof_points[1]
-  ].filter((item): item is string => Boolean(item));
+  void evidenceSnippets;
+  void decision;
 
   return [
-    ...scorecardProofs,
-    ...(bankEvidence ? [`${bankEvidence.label}: ${bankEvidence.text}`] : []),
-    ...decision.evidence_used.slice(0, 1).map((item) => `Evidence used: ${item}`)
-  ].slice(0, 5);
+    scorecard?.business_impact.proof_points[0],
+    scorecard?.production_readiness.proof_points[0],
+    scorecard?.ai_differentiation.proof_points[1]
+  ].filter((item): item is string => Boolean(item));
 }
 
 function visibleWarnings(warnings: string[]): string[] {
@@ -105,7 +109,31 @@ function visibleWarnings(warnings: string[]): string[] {
   ];
   const priorityWarnings = priorityPhrases.flatMap((phrase) => warnings.filter((warning) => warning.includes(phrase)));
 
-  return [...new Set([...priorityWarnings, ...warnings])].slice(0, 4);
+  return [...new Set([...priorityWarnings, ...warnings])].slice(0, 3);
+}
+
+function VerificationMatrix({ rows }: { rows: VerificationMatrixRow[] }) {
+  if (!rows.length) {
+    return null;
+  }
+
+  return (
+    <section className="verification-matrix alert-box info">
+      <h4 className="section-title">Verification Matrix</h4>
+      <div className="matrix-grid">
+        {rows.slice(0, 4).map((row) => (
+          <article className={`matrix-row ${row.result}`} key={`${row.visual_claim}-${row.system_check}`}>
+            <span className="matrix-result">{row.result}</span>
+            <p>
+              <strong>{row.visual_claim}</strong>
+              <span>{row.system_check}</span>
+            </p>
+            <em>{row.teller_note}</em>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
 }
 
 function ListSection({

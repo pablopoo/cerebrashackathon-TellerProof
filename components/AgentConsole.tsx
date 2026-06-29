@@ -19,6 +19,7 @@ interface AgentConsoleProps {
   mode: "mock" | "cerebras" | null;
   totalLatencyMs?: number;
   scorecard?: ContestScorecard;
+  collaborationSummary?: string;
 }
 
 const DEFAULT_CONTEST_SCORECARD: ContestScorecard = {
@@ -40,7 +41,14 @@ const DEFAULT_CONTEST_SCORECARD: ContestScorecard = {
   }
 };
 
-export function AgentConsole({ agents, loading, mode, totalLatencyMs, scorecard = DEFAULT_CONTEST_SCORECARD }: AgentConsoleProps) {
+export function AgentConsole({
+  agents,
+  loading,
+  mode,
+  totalLatencyMs,
+  scorecard = DEFAULT_CONTEST_SCORECARD,
+  collaborationSummary
+}: AgentConsoleProps) {
   const agentsById = new Map((agents ?? []).map((agent) => [agent.id, agent]));
   const cards = AGENT_DEFINITIONS.map(([id, name]) => {
     const agent = agentsById.get(id);
@@ -79,6 +87,13 @@ export function AgentConsole({ agents, loading, mode, totalLatencyMs, scorecard 
             </div>
           ))}
         </div>
+        <div className="collaboration-strip" aria-label="Agent Collaboration">
+          <span>Agent Collaboration</span>
+          <strong>Visual Claims</strong>
+          <span>System Checks</span>
+          <strong>Rule Synthesis</strong>
+        </div>
+        {collaborationSummary ? <p className="collaboration-summary">{collaborationSummary}</p> : null}
       </div>
       <div className="panel-body">
         <div className="agent-grid">

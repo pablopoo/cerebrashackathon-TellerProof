@@ -90,6 +90,16 @@ export interface EvidenceSnippet {
   text: string;
 }
 
+export type VerificationMatrixResult = "match" | "mismatch" | "warning" | "blocked";
+
+export interface VerificationMatrixRow {
+  visual_claim: string;
+  system_check: string;
+  result: VerificationMatrixResult;
+  agents: string[];
+  teller_note: string;
+}
+
 export interface AnalyzeOperationResponse {
   mode: "cerebras" | "mock";
   final_decision: TellerDecision;
@@ -99,6 +109,8 @@ export interface AnalyzeOperationResponse {
   contest_scorecard: ContestScorecard;
   evidence_snippets: EvidenceSnippet[];
   decision_rationale: string[];
+  verification_matrix: VerificationMatrixRow[];
+  collaboration_summary: string;
 }
 
 export type AnalyzeOperationStreamEvent =

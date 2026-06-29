@@ -10,6 +10,9 @@ test("demo scenario produces supervisor-required decision and audit trail", asyn
   await expect(page.getByText("Technical Excellence")).toBeVisible();
   await expect(page.getByText("AI Differentiation")).toBeVisible();
   await expect(page.getByText(/gemma-4-31b/i)).toBeVisible();
+  await expect(page.getByText("Agent Collaboration")).toBeVisible();
+  await expect(page.getByText("Visual Claims")).toBeVisible();
+  await expect(page.getByText("System Checks")).toBeVisible();
   await page.getByLabel("Sample template").selectOption("corporate-supervisor-required");
   await expect(page.getByLabel("Purpose")).toHaveValue("Corporate cash withdrawal for a synthetic payroll reserve");
   await expect(page.locator("figcaption").getByText("corporate-supervisor-required-scan.png")).toBeVisible();
@@ -55,6 +58,12 @@ test("demo scenario produces supervisor-required decision and audit trail", asyn
   await expect(decisionPanel.getByText(/teller authorization risk/i)).toBeVisible();
   await expect(decisionPanel.getByText(/server-side Cerebras API key isolation/i)).toBeVisible();
   await expect(decisionPanel.getByText(/multimodal Gemma 4 31B/i)).toBeVisible();
+  const verificationMatrix = decisionPanel.locator(".verification-matrix");
+  await expect(verificationMatrix.getByText("Verification Matrix")).toBeVisible();
+  await expect(verificationMatrix.getByText(/Authority document allows up to/i)).toBeVisible();
+  await expect(verificationMatrix.getByText("Account daily teller cash limit is 1,500,000 CLP")).toBeVisible();
+  await expect(verificationMatrix.getByText(/supervisor review stays required/i)).toBeVisible();
+  await expect(page.getByText(/video/i)).toHaveCount(0);
   await expect(page.locator(".audit-pre")).toContainText('"final_status": "SUPERVISOR_REQUIRED"');
   await expect(page.getByText("Compliance Summary")).toBeVisible();
   await expect(page.getByText(/audit-ready JSON/i)).toBeVisible();

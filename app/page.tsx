@@ -72,6 +72,7 @@ export default function Home() {
           mode={response?.mode ?? streamMode}
           totalLatencyMs={response?.total_latency_ms}
           scorecard={response?.contest_scorecard}
+          collaborationSummary={response?.collaboration_summary}
         />
         {error ? <div className="error-box">{error}</div> : null}
       </div>
@@ -83,6 +84,7 @@ export default function Home() {
           evidenceSnippets={response?.evidence_snippets}
           rationale={response?.decision_rationale}
           scorecard={response?.contest_scorecard}
+          verificationMatrix={response?.verification_matrix}
         />
         <AuditPanel response={response} />
       </div>

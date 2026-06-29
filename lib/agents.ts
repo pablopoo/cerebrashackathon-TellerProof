@@ -21,7 +21,8 @@ import type {
   ContestScorecard,
   EvidenceSnippet,
   IdentityConsistencyData,
-  TellerDecision
+  TellerDecision,
+  VerificationMatrixRow
 } from "@/lib/types";
 
 type AgentMode = "cerebras" | "mock";
@@ -432,6 +433,8 @@ export async function analyzeOperationProgress(
   const contestScorecard = buildContestScorecard({ mode, input, agents, totalLatencyMs: Math.round(performance.now() - started) });
   const evidenceSnippets = buildEvidenceSnippets(input, agents, decisionRun.result.data);
   const decisionRationale = buildDecisionRationale(decisionRun.result.data);
+  const verificationMatrix = buildVerificationMatrix(input, agents, decisionRun.result.data);
+  const collaborationSummary = buildCollaborationSummary(verificationMatrix, decisionRun.result.data);
 
   return {
     mode,
@@ -441,7 +444,9 @@ export async function analyzeOperationProgress(
     total_latency_ms: Math.round(performance.now() - started),
     contest_scorecard: contestScorecard,
     evidence_snippets: evidenceSnippets,
-    decision_rationale: decisionRationale
+    decision_rationale: decisionRationale,
+    verification_matrix: verificationMatrix,
+    collaboration_summary: collaborationSummary
   };
 }
 
@@ -664,6 +669,95 @@ function buildDecisionRationale(finalDecision: TellerDecision): string[] {
   return rationale.length ? rationale.slice(0, 6) : ["Core document, identity, account, risk, and amount checks are consistent"];
 }
 
+function buildVerificationMatrix(
+  input: AnalyzeOperationRequest,
+  agents: AgentResult[],
+  finalDecision: TellerDecision
+): VerificationMatrixRow[] {
+  const authority = getAgentData<AuthorityData>(agents, "authority_agent");
+  const bank = getAgentData<BankApiValidationData>(agents, "bank_api_agent");
+  const identity = getAgentData<IdentityConsistencyData>(agents, "identity_agent");
+  const amountRisk = getAgentData<AmountRiskData>(agents, "amount_risk_agent");
+  const rows: VerificationMatrixRow[] = [];
+  const authorityLimit = finiteNumber(authority?.max_amount);
+  const accountLimit = bank?.account?.daily_cash_limit;
+
+  if (authorityLimit && accountLimit) {
+    const exceedsAccountLimit = input.amount > accountLimit;
+    rows.push({
+      visual_claim: `Authority document allows up to ${formatEvidenceAmount(authorityLimit)}`,
+      system_check: `Account daily teller cash limit is ${formatEvidenceAmount(accountLimit)}`,
+      result: exceedsAccountLimit ? "warning" : "match",
+      agents: ["authority_agent", "bank_api_agent", "amount_risk_agent"],
+      teller_note: exceedsAccountLimit
+        ? "Visual authority exceeds the account daily teller cash limit; supervisor review stays required."
+        : "Authority amount and account teller limit are aligned for this request."
+    });
+  }
+
+  rows.push({
+    visual_claim: authority?.requires_joint_signature
+      ? "Authority text indicates joint signature conditions may apply"
+      : "Authority text does not show a joint-signature waiver problem",
+    system_check: bank?.account?.requires_two_signatures
+      ? "Account profile requires two signatures"
+      : "Account profile does not require two signatures",
+    result: bank?.account?.requires_two_signatures ? "warning" : "match",
+    agents: ["authority_agent", "bank_api_agent"],
+    teller_note: bank?.account?.requires_two_signatures
+      ? "Account requires two signatures even when the uploaded authority package appears otherwise complete."
+      : "Signature requirements are consistent across authority and account records."
+  });
+
+  rows.push({
+    visual_claim: `${input.person_name ?? "Representative"} appears in the synthetic document package`,
+    system_check: identity?.identity_consistent
+      ? "Identity consistency agent matched representative fields"
+      : "Identity consistency agent found mismatched representative fields",
+    result: identity?.identity_consistent ? "match" : "mismatch",
+    agents: ["document_agent", "identity_agent"],
+    teller_note: identity?.identity_consistent
+      ? "Document identity and operation identity are consistent."
+      : "Document identity and operation identity need correction before proceeding."
+  });
+
+  if (bank?.risk.hard_stop || finalDecision.status === "ESCALATE_OR_STOP") {
+    rows.push({
+      visual_claim: "Document package cannot override a system hard stop",
+      system_check: `Risk API returned hard stop: ${bank?.risk.hard_stop ? "yes" : "no"}`,
+      result: "blocked",
+      agents: ["bank_api_agent", "decision_agent"],
+      teller_note: "System hard stop overrides visual confidence and requires escalation."
+    });
+  } else {
+    rows.push({
+      visual_claim: "Document package is treated as supporting evidence",
+      system_check: bank?.risk.requires_supervisor
+        ? "Risk API requires supervisor review"
+        : "Risk API does not require supervisor review",
+      result: bank?.risk.requires_supervisor || amountRisk?.requires_supervisor ? "warning" : "match",
+      agents: ["bank_api_agent", "amount_risk_agent", "decision_agent"],
+      teller_note: bank?.risk.requires_supervisor || amountRisk?.requires_supervisor
+        ? "Risk and amount agents require supervisor review before teller action."
+        : "Risk and amount agents agree the operation can proceed."
+    });
+  }
+
+  return rows.slice(0, 5);
+}
+
+function buildCollaborationSummary(rows: VerificationMatrixRow[], finalDecision: TellerDecision): string {
+  const blocked = rows.filter((row) => row.result === "blocked").length;
+  const warnings = rows.filter((row) => row.result === "warning" || row.result === "mismatch").length;
+  const suffix = blocked
+    ? ` with ${blocked} blocker row${blocked === 1 ? "" : "s"}`
+    : warnings
+      ? ` with ${warnings} review row${warnings === 1 ? "" : "s"}`
+      : "";
+
+  return `Document and Authority agents supplied text/image claims, Bank API and rule agents checked them against system limits, and the Decision agent synthesized ${rows.length} verification rows into ${finalDecision.status}${suffix}.`;
+}
+
 function firstUsefulDocumentLine(documentText: string | undefined): string | null {
   const line = documentText
     ?.split("\n")
@@ -836,4 +930,8 @@ function formatCurrency(amount: number): string {
     currency: "CLP",
     maximumFractionDigits: 0
   }).format(amount);
+}
+
+function formatEvidenceAmount(amount: number): string {
+  return `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(amount)} CLP`;
 }
